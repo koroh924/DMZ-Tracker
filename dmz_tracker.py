@@ -103,7 +103,7 @@ def capture_loop(stop, frames):
 class App:
     def __init__(self, root):
         self.root = root
-        root.title('DMZ 자동 전적 기록기 v19 | CLASSIC OPS')
+        root.title('DMZ 자동 전적 기록기 v20 | CLASSIC OPS')
         root.geometry('1080x850')
         root.minsize(940, 740)
         self.records = load_records()
@@ -214,7 +214,7 @@ class App:
             return tk.Label(parent,text=text,bg=kw.pop('bg',bg),fg=kw.pop('fg',fg),font=kw.pop('font',(self.korean_font,11)),**kw)
         header=tk.Frame(outer,bg=bg); header.pack(fill='x')
         label(header,'DMZ  /  AFTER ACTION REPORT',fg=green,font=(self.display_font,12,'bold')).pack(side='left')
-        label(header,'V19   //   CLASSIC OPS',fg=muted,font=(self.display_font,10)).pack(side='right')
+        label(header,'V20   //   CLASSIC OPS',fg=muted,font=(self.display_font,10)).pack(side='right')
         tk.Frame(outer,bg=green,height=3).pack(fill='x',pady=(10,14))
         hero=tk.Canvas(outer,height=156,bg=bg,highlightthickness=0)
         hero.pack(fill='x',pady=(0,10))
@@ -252,7 +252,7 @@ class App:
         scroll=ttk.Scrollbar(table,orient='vertical',style='Night.Vertical.TScrollbar',command=self.tree.yview); self.tree.configure(yscrollcommand=scroll.set)
         scroll.pack(side='right',fill='y'); self.tree.pack(side='left',fill='both',expand=True)
         self.tree.tag_configure('even',background='#262a22'); self.tree.tag_configure('odd',background='#30352a')
-        label(outer,'CAPTURE  5 FPS   /   OCR AUTO   /   LOCAL STORAGE',fg=muted,font=(self.display_font,10)).pack(anchor='w',pady=(12,0))
+        label(outer,'CAPTURE  10 FPS   /   OCR AUTO   /   LOCAL STORAGE',fg=muted,font=(self.display_font,10)).pack(anchor='w',pady=(12,0))
 
     def draw_hud(self):
         c=self.hero; w=c.winfo_width(); h=156
@@ -471,7 +471,7 @@ class App:
             for r in self.records: writer.writerow([r['date'],r['duration'],r['value'],r.get('result','탈출 성공')])
         messagebox.showinfo('완료', 'CSV 파일을 저장했습니다.')
 
-if __name__ == '__main__':
+def main(smoke=False):
     root = tk.Tk()
     try: ttk.Style().theme_use('vista')
     except Exception: pass
@@ -480,4 +480,6 @@ if __name__ == '__main__':
     except tk.TclError:
         pass
     App(root)
+    if smoke:
+        root.after(800, root.destroy)
     root.mainloop()

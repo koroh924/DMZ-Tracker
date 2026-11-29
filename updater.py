@@ -1,7 +1,7 @@
 import hashlib, json, re, tempfile, urllib.request, subprocess
 from pathlib import Path
 
-VERSION = 19
+VERSION = 20
 
 def repository(path):
     value = Path(path).read_text(encoding='utf-8-sig').strip()

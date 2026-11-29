@@ -1,13 +1,13 @@
 [Setup]
 AppId=DMZAutoTracker.ClassicOps
 AppName=DMZ Tracker - CLASSIC OPS
-AppVersion=19.0
+AppVersion=20.0
 DefaultDirName={localappdata}\Programs\DMZ Tracker
 DefaultGroupName=DMZ Tracker
 PrivilegesRequired=lowest
 DisableDirPage=no
 OutputDir=release
-OutputBaseFilename=DMZ_Tracker_Setup_V19
+OutputBaseFilename=DMZ_Tracker_Setup_V20
 SetupIconFile=dmz.ico
 UninstallDisplayIcon={app}\DMZ_Tracker.exe
 Compression=lzma2

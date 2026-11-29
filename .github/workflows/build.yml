@@ -28,14 +28,18 @@ jobs:
         shell: pwsh
         run: |
           Set-Content -Encoding ascii update_repo.txt $env:GITHUB_REPOSITORY
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --icon dmz.ico --add-data 'dmz.ico;.' --add-data 'ocr;ocr' --add-data "update_repo.txt;." --name DMZ_Tracker dmz_tracker.py
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --icon dmz.ico --add-data 'dmz.ico;.' --add-data 'ocr;ocr' --add-data "update_repo.txt;." --name DMZ_Tracker launcher.py
           if ($LASTEXITCODE -ne 0) { throw 'App build failed' }
+          $p = Start-Process -FilePath '.\dist\DMZ_Tracker\DMZ_Tracker.exe' -ArgumentList '--smoke-test' -PassThru
+          if (-not $p.WaitForExit(30000)) { $p.Kill(); throw 'Startup test timed out' }
+          Get-Content "$env:LOCALAPPDATA\DMZAutoTracker\startup.log" -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw 'Startup test failed' }
           & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' installer.iss
           if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: DMZ_Tracker_Setup_V19
-          path: release/DMZ_Tracker_Setup_V19.exe
+          name: DMZ_Tracker_Setup_V20
+          path: release/DMZ_Tracker_Setup_V20.exe
           if-no-files-found: error
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -44,6 +48,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = $env:GITHUB_REF_NAME
-          if ($tag -ne 'v19') { throw 'Tag must match app version' }
-          gh release create $tag release/DMZ_Tracker_Setup_V19.exe --verify-tag --title "DMZ Tracker $tag" --notes "DMZ Tracker update"
+          if ($tag -ne 'v20') { throw 'Tag must match app version' }
+          gh release create $tag release/DMZ_Tracker_Setup_V20.exe --verify-tag --title "DMZ Tracker $tag" --notes "DMZ Tracker update"
           if ($LASTEXITCODE -ne 0) { throw 'Release failed' }
