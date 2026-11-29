@@ -1,0 +1,49 @@
+name: Build Windows installer
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install mss pillow pytesseract pyinstaller
+          choco install tesseract innosetup -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
+          Copy-Item 'C:\Program Files\Tesseract-OCR' ocr -Recurse
+          Invoke-WebRequest https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/kor.traineddata -OutFile ocr/tessdata/kor.traineddata
+          Invoke-WebRequest https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata -OutFile ocr/tessdata/eng.traineddata
+          & .\ocr\tesseract.exe --list-langs
+          if ($LASTEXITCODE -ne 0) { throw 'OCR check failed' }
+      - name: Build app and setup
+        shell: pwsh
+        run: |
+          Set-Content -Encoding ascii update_repo.txt $env:GITHUB_REPOSITORY
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --icon dmz.ico --add-data 'dmz.ico;.' --add-data 'ocr;ocr' --add-data "update_repo.txt;." --name DMZ_Tracker dmz_tracker.py
+          if ($LASTEXITCODE -ne 0) { throw 'App build failed' }
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DMZ_Tracker_Setup_V19
+          path: release/DMZ_Tracker_Setup_V19.exe
+          if-no-files-found: error
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -ne 'v19') { throw 'Tag must match app version' }
+          gh release create $tag release/DMZ_Tracker_Setup_V19.exe --verify-tag --title "DMZ Tracker $tag" --notes "DMZ Tracker update"
+          if ($LASTEXITCODE -ne 0) { throw 'Release failed' }
