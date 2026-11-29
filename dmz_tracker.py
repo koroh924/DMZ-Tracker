@@ -10,9 +10,9 @@ from tkinter import ttk, messagebox, filedialog, simpledialog, font as tkfont
 try:
     import mss
     from PIL import Image, ImageOps, ImageEnhance, ImageFilter
-    import pytesseract
+    import ocr_engine
 except ImportError as e:
-    raise SystemExit('필수 패키지가 없습니다. install_requirements.bat을 먼저 실행하세요.\n' + str(e))
+    raise SystemExit('필수 패키지를 불러오지 못했습니다. 설치 파일을 확인하세요.\n' + str(e))
 
 APP_DIR = Path(os.getenv('LOCALAPPDATA', str(Path.home()))) / 'DMZAutoTracker'
 APP_DIR.mkdir(parents=True, exist_ok=True)
@@ -26,7 +26,7 @@ if (bundled / 'tesseract.exe').exists():
 possible = [str(bundled / 'tesseract.exe'), os.getenv('TESSERACT_EXE'), r'C:\Program Files\Tesseract-OCR\tesseract.exe', r'C:\Program Files (x86)\Tesseract-OCR\tesseract.exe']
 for p in possible:
     if p and Path(p).exists():
-        pytesseract.pytesseract.tesseract_cmd = p
+        ocr_engine.tesseract_cmd = p
         break
 
 
@@ -46,7 +46,7 @@ def read_frame(shot):
     def crop(box):
         return shot.crop(tuple(int(v*(w if i%2==0 else h)) for i,v in enumerate(box)))
     title=crop((.015,.025,.12,.08)).convert('L').resize((600,180))
-    title_text=pytesseract.image_to_string(title,lang='kor',config='--psm 7')
+    title_text=ocr_engine.image_to_string(title,lang='kor',config='--psm 7')
     compact=re.sub(r'\s+','',title_text)
     success=('철수' in compact or '탈출' in compact) and '성공' in compact
     if not success:
@@ -67,7 +67,7 @@ def read_frame(shot):
         # The label is small and dim; isolate it from the bright number.
         label=shot.crop((int(w*.59),max(0,top-int(h*.032)),int(w*.662),max(1,top-int(h*.010)))).convert('L')
         label=ImageOps.autocontrast(label).resize((label.width*4,label.height*4))
-        label_text=pytesseract.image_to_string(label,lang='kor',config='--psm 7').strip()
+        label_text=ocr_engine.image_to_string(label,lang='kor',config='--psm 7').strip()
         notes.append(label_text)
         compact=re.sub(r'\s+','',label_text)
         if '배낭' not in compact or '가치' not in compact: continue
@@ -75,7 +75,7 @@ def read_frame(shot):
         raw=digit; digit=Image.new('L',raw.size); digit.putdata([0 if r>150 and g>110 and r>b*1.35 and g>b*1.2 else 255 for r,g,b in raw.getdata()])
         digit=ImageOps.expand(digit.crop(ImageOps.invert(digit).getbbox()),border=10,fill=255)
         digit=digit.resize((digit.width*3,digit.height*3))
-        text=pytesseract.image_to_string(digit,lang='eng',config='--psm 11 -c tessedit_char_whitelist=0123456789,').strip()
+        text=ocr_engine.image_to_string(digit,lang='eng',config='--psm 11 -c tessedit_char_whitelist=0123456789,').strip()
         notes.append(text); result_mask=digit
         if re.fullmatch(r'(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)',text): candidates.append(int(text.replace(',','')))
     return (candidates[0] if len(candidates)==1 else None),title_text,' | '.join(notes),result_mask
@@ -103,7 +103,7 @@ def capture_loop(stop, frames):
 class App:
     def __init__(self, root):
         self.root = root
-        root.title('DMZ 자동 전적 기록기 v20 | CLASSIC OPS')
+        root.title('DMZ 자동 전적 기록기 v21 | CLASSIC OPS')
         root.geometry('1080x850')
         root.minsize(940, 740)
         self.records = load_records()
@@ -214,7 +214,7 @@ class App:
             return tk.Label(parent,text=text,bg=kw.pop('bg',bg),fg=kw.pop('fg',fg),font=kw.pop('font',(self.korean_font,11)),**kw)
         header=tk.Frame(outer,bg=bg); header.pack(fill='x')
         label(header,'DMZ  /  AFTER ACTION REPORT',fg=green,font=(self.display_font,12,'bold')).pack(side='left')
-        label(header,'V20   //   CLASSIC OPS',fg=muted,font=(self.display_font,10)).pack(side='right')
+        label(header,'V21   //   CLASSIC OPS',fg=muted,font=(self.display_font,10)).pack(side='right')
         tk.Frame(outer,bg=green,height=3).pack(fill='x',pady=(10,14))
         hero=tk.Canvas(outer,height=156,bg=bg,highlightthickness=0)
         hero.pack(fill='x',pady=(0,10))

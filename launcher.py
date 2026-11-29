@@ -10,9 +10,16 @@ def run():
         with log.open("a", encoding="utf-8") as f:
             f.write(str(datetime.now()) + " " + message + "\n")
     try:
-        write("V20 startup")
+        write("V21 startup")
         import dmz_tracker
         write("Imports OK")
+        if "--smoke-test" in sys.argv:
+            from PIL import Image, ImageDraw
+            sample = Image.new("RGB", (400, 100), "white")
+            ImageDraw.Draw(sample).text((20, 20), "12345", fill="black")
+            dmz_tracker.ocr_engine.image_to_string(sample, lang="eng", config="--psm 7")
+            dmz_tracker.ocr_engine.image_to_string(sample, lang="kor", config="--psm 7")
+            write("OCR smoke OK")
         dmz_tracker.main(smoke="--smoke-test" in sys.argv)
         write("Normal exit")
         return 0

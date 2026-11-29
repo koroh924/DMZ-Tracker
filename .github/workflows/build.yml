@@ -16,7 +16,7 @@ jobs:
       - name: Install dependencies
         shell: pwsh
         run: |
-          python -m pip install mss pillow pytesseract pyinstaller
+          python -m pip install mss pillow pyinstaller
           choco install tesseract innosetup -y --no-progress
           if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
           Copy-Item 'C:\Program Files\Tesseract-OCR' ocr -Recurse
@@ -31,15 +31,25 @@ jobs:
           python -m PyInstaller --noconfirm --clean --onedir --windowed --icon dmz.ico --add-data 'dmz.ico;.' --add-data 'ocr;ocr' --add-data "update_repo.txt;." --name DMZ_Tracker launcher.py
           if ($LASTEXITCODE -ne 0) { throw 'App build failed' }
           $p = Start-Process -FilePath '.\dist\DMZ_Tracker\DMZ_Tracker.exe' -ArgumentList '--smoke-test' -PassThru
-          if (-not $p.WaitForExit(30000)) { $p.Kill(); throw 'Startup test timed out' }
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'Startup test timed out' }
           Get-Content "$env:LOCALAPPDATA\DMZAutoTracker\startup.log" -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw 'Startup test failed' }
           & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' installer.iss
           if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+          $target = Join-Path $env:RUNNER_TEMP 'DMZ-installed-test'
+          $setup = Start-Process -FilePath '.\release\DMZ_Tracker_Setup_V21.exe' -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART', ('/DIR="' + $target + '"')) -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw 'Installation test failed' }
+          $log = "$env:LOCALAPPDATA\DMZAutoTracker\startup.log"
+          Remove-Item $log -ErrorAction SilentlyContinue
+          $p = Start-Process -FilePath (Join-Path $target 'DMZ_Tracker.exe') -ArgumentList '--smoke-test' -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'Installed startup timed out' }
+          $content = Get-Content $log -Raw
+          Write-Host $content
+          if ($p.ExitCode -ne 0 -or $content -notmatch 'OCR smoke OK' -or $content -notmatch 'Normal exit') { throw 'Installed startup test failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: DMZ_Tracker_Setup_V20
-          path: release/DMZ_Tracker_Setup_V20.exe
+          name: DMZ_Tracker_Setup_V21
+          path: release/DMZ_Tracker_Setup_V21.exe
           if-no-files-found: error
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -48,6 +58,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = $env:GITHUB_REF_NAME
-          if ($tag -ne 'v20') { throw 'Tag must match app version' }
-          gh release create $tag release/DMZ_Tracker_Setup_V20.exe --verify-tag --title "DMZ Tracker $tag" --notes "DMZ Tracker update"
+          if ($tag -ne 'v21') { throw 'Tag must match app version' }
+          gh release create $tag release/DMZ_Tracker_Setup_V21.exe --verify-tag --title "DMZ Tracker $tag" --notes "DMZ Tracker update"
           if ($LASTEXITCODE -ne 0) { throw 'Release failed' }

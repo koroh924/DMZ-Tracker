@@ -7,13 +7,13 @@ if errorlevel 1 (
  echo BUILD FAILED. Send build_log.txt.
 ) else (
  type build_log.txt
- echo SUCCESS: release\DMZ_Tracker_Setup_V20.exe
+ echo SUCCESS: release\DMZ_Tracker_Setup_V21.exe
  explorer "%CD%\release"
 )
 pause
 exit /b
 :build
-py -3 -m pip install mss pillow pytesseract pyinstaller || exit /b 1
+py -3 -m pip install mss pillow pyinstaller || exit /b 1
 set "OCR=C:\Program Files\Tesseract-OCR"
 if not exist "%OCR%\tesseract.exe" set "OCR=C:\Program Files (x86)\Tesseract-OCR"
 if not exist "%OCR%\tesseract.exe" exit /b 2
@@ -28,5 +28,5 @@ if not exist "%ISCC%" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" exit /b 7
 "%ISCC%" installer.iss || exit /b 8
-if not exist release\DMZ_Tracker_Setup_V20.exe exit /b 9
+if not exist release\DMZ_Tracker_Setup_V21.exe exit /b 9
 exit /b 0
