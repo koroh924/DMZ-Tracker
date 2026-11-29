@@ -1,13 +1,13 @@
 [Setup]
 AppId=DMZAutoTracker.ClassicOps
-AppName=DMZ Tracker - CLASSIC OPS
-AppVersion=22.0
+AppName=Call of Duty 4 DMZ Tracker
+AppVersion=1.0.1
 DefaultDirName={localappdata}\Programs\DMZ Tracker
-DefaultGroupName=DMZ Tracker
+DefaultGroupName=Call of Duty 4 DMZ Tracker
 PrivilegesRequired=lowest
 DisableDirPage=no
 OutputDir=release
-OutputBaseFilename=DMZ_Tracker_Setup_V22
+OutputBaseFilename=DMZ_Tracker_Setup_V23
 SetupIconFile=dmz.ico
 UninstallDisplayIcon={app}\DMZ_Tracker.exe
 Compression=lzma2
@@ -20,7 +20,7 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 [Files]
 Source: "dist\DMZ_Tracker\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{group}\DMZ Tracker"; Filename: "{app}\DMZ_Tracker.exe"
-Name: "{autodesktop}\DMZ Tracker"; Filename: "{app}\DMZ_Tracker.exe"; Tasks: desktopicon
+Name: "{group}\Call of Duty 4 DMZ Tracker"; Filename: "{app}\DMZ_Tracker.exe"
+Name: "{autodesktop}\Call of Duty 4 DMZ Tracker"; Filename: "{app}\DMZ_Tracker.exe"; Tasks: desktopicon
 [Run]
-Filename: "{app}\DMZ_Tracker.exe"; Description: "Launch DMZ Tracker"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\DMZ_Tracker.exe"; Description: "Launch Call of Duty 4 DMZ Tracker"; Flags: nowait postinstall skipifsilent

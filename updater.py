@@ -1,7 +1,7 @@
 import hashlib, json, re, tempfile, urllib.request, subprocess
 from pathlib import Path
 
-VERSION = 22
+VERSION = (1, 0, 1)
 
 def repository(path):
     value = Path(path).read_text(encoding='utf-8-sig').strip()
@@ -15,22 +15,26 @@ def request(url):
 def latest(repo):
     with request(f'https://api.github.com/repos/{repo}/releases/latest') as r:
         data=json.load(r)
-    match=re.fullmatch(r'v([0-9]+)',data['tag_name'])
+    tag=data['tag_name']
+    if re.fullmatch(r'v[0-9]+',tag):
+        return None  # Legacy releases, including the v23 migration bridge.
+    match=re.fullmatch(r'v([0-9]+)\.([0-9]+)\.([0-9]+)',tag)
     if not match: raise ValueError('지원하지 않는 릴리스 태그')
-    version=int(match[1])
-    if version<=VERSION: return None
-    name=f'DMZ_Tracker_Setup_V{version}.exe'
+    parts=tuple(map(int,match.groups()))
+    if parts<=VERSION: return None
+    version='.'.join(map(str,parts))
+    name=f'DMZ_Tracker_Setup_{version}.exe'
     asset=next(a for a in data['assets'] if a['name']==name)
     digest=asset.get('digest') or ''
     if not re.fullmatch(r'sha256:[a-fA-F0-9]{64}',digest): raise ValueError('릴리스 SHA256 정보가 없습니다.')
     url=asset['browser_download_url']
-    if url!=f'https://github.com/{repo}/releases/download/v{version}/{name}': raise ValueError('다운로드 주소 불일치')
+    if url!=f'https://github.com/{repo}/releases/download/{tag}/{name}': raise ValueError('다운로드 주소 불일치')
     return version,url,digest[7:].lower()
 
 def download(info):
     version,url,digest=info
     folder=Path(tempfile.mkdtemp(prefix='DMZ-update-'))
-    path=folder/f'DMZ_Tracker_Setup_V{version}.exe'
+    path=folder/f'DMZ_Tracker_Setup_{version}.exe'
     h=hashlib.sha256()
     with request(url) as r, path.open('wb') as f:
         while True:

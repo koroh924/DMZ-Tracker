@@ -10,7 +10,7 @@ def run():
         with log.open("a", encoding="utf-8") as f:
             f.write(str(datetime.now()) + " " + message + "\n")
     try:
-        write("V22 startup")
+        write("1.0.1 startup")
         import dmz_tracker
         write("Imports OK")
         if "--smoke-test" in sys.argv:
@@ -27,7 +27,7 @@ def run():
         write(traceback.format_exc())
         if sys.platform == "win32" and "--smoke-test" not in sys.argv:
             import ctypes
-            ctypes.windll.user32.MessageBoxW(None, "DMZ Tracker startup failed. Log: " + str(log), "DMZ Tracker", 16)
+            ctypes.windll.user32.MessageBoxW(None, "Call of Duty 4 DMZ Tracker startup failed. Log: " + str(log), "DMZ Tracker", 16)
         return 1
 
 if __name__ == "__main__":

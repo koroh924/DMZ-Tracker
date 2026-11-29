@@ -1,2 +1,1 @@
-V22 Windows installer build source (not a compiled installer).
-Create a private GitHub repository, upload the contents including .github/workflows/build.yml, then Actions > Build Windows installer > Run workflow. Download the artifact from the completed run and unzip it. Run DMZ_Tracker_Setup_V22.exe. Choose the destination drive in the wizard. Python and OCR are bundled by the workflow, not required on the target PC. Records remain in %LOCALAPPDATA%\DMZAutoTracker, including after uninstall. Windows build has not been tested here.
+Call of Duty 4 DMZ Tracker 1.0.1 source. Migration release tag v23; installer DMZ_Tracker_Setup_V23.exe. GitHub Actions builds and tests Windows installer. Existing records and AppId retained.
