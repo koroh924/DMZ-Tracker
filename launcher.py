@@ -10,7 +10,7 @@ def run():
         with log.open("a", encoding="utf-8") as f:
             f.write(str(datetime.now()) + " " + message + "\n")
     try:
-        write("V21 startup")
+        write("V22 startup")
         import dmz_tracker
         write("Imports OK")
         if "--smoke-test" in sys.argv:

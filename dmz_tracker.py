@@ -103,7 +103,7 @@ def capture_loop(stop, frames):
 class App:
     def __init__(self, root):
         self.root = root
-        root.title('DMZ 자동 전적 기록기 v21 | CLASSIC OPS')
+        root.title('DMZ 자동 전적 기록기 v22 | CLASSIC OPS')
         root.geometry('1080x850')
         root.minsize(940, 740)
         self.records = load_records()
@@ -214,7 +214,7 @@ class App:
             return tk.Label(parent,text=text,bg=kw.pop('bg',bg),fg=kw.pop('fg',fg),font=kw.pop('font',(self.korean_font,11)),**kw)
         header=tk.Frame(outer,bg=bg); header.pack(fill='x')
         label(header,'DMZ  /  AFTER ACTION REPORT',fg=green,font=(self.display_font,12,'bold')).pack(side='left')
-        label(header,'V21   //   CLASSIC OPS',fg=muted,font=(self.display_font,10)).pack(side='right')
+        label(header,'V22   //   CLASSIC OPS',fg=muted,font=(self.display_font,10)).pack(side='right')
         tk.Frame(outer,bg=green,height=3).pack(fill='x',pady=(10,14))
         hero=tk.Canvas(outer,height=156,bg=bg,highlightthickness=0)
         hero.pack(fill='x',pady=(0,10))

@@ -7,7 +7,7 @@ if errorlevel 1 (
  echo BUILD FAILED. Send build_log.txt.
 ) else (
  type build_log.txt
- echo SUCCESS: release\DMZ_Tracker_Setup_V21.exe
+ echo SUCCESS: release\DMZ_Tracker_Setup_V22.exe
  explorer "%CD%\release"
 )
 pause
@@ -28,5 +28,5 @@ if not exist "%ISCC%" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" exit /b 7
 "%ISCC%" installer.iss || exit /b 8
-if not exist release\DMZ_Tracker_Setup_V21.exe exit /b 9
+if not exist release\DMZ_Tracker_Setup_V22.exe exit /b 9
 exit /b 0
