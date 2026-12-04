@@ -1,4 +1,5 @@
 import updater
+import vault
 import queue
 import math
 import csv, json, os, re, sys, threading, time
@@ -81,7 +82,7 @@ def read_frame(shot):
     return (candidates[0] if len(candidates)==1 else None),title_text,' | '.join(notes),result_mask
 
 
-def capture_loop(stop, frames):
+def capture_loop(stop, publish):
     try:
         with mss.mss() as cap:
             mon=cap.monitors[1]
@@ -89,21 +90,17 @@ def capture_loop(stop, frames):
                 start=time.monotonic()
                 frame=cap.grab(mon)
                 shot=Image.frombytes('RGB',frame.size,frame.rgb)
-                try: frames.get_nowait()
-                except queue.Empty: pass
-                frames.put_nowait((shot,time.time()))
+                publish((shot,time.time()))
                 stop.wait(max(0, .1-(time.monotonic()-start)))
     except Exception as exc:
-        try: frames.get_nowait()
-        except queue.Empty: pass
-        frames.put_nowait((exc,time.time()))
+        publish((exc,time.time()))
 
 
 
 class App:
     def __init__(self, root):
         self.root = root
-        root.title('Call of Duty 4 DMZ Tracker 1.0.1')
+        root.title('Call of Duty 4 DMZ Tracker 1.0.2')
         root.geometry('1080x850')
         root.minsize(940, 740)
         self.records = load_records()
@@ -124,6 +121,9 @@ class App:
         root.option_add('*Font', (self.korean_font, 11))
         root.option_add('*Background', '#262a22')
         root.option_add('*Foreground', '#ecece0')
+        self.capture_stop = None
+        self.match_frames = queue.Queue(maxsize=1)
+        self.vault = vault.Vault(self, APP_DIR)
         self._build()
         self.refresh()
         self.update_busy = False
@@ -214,7 +214,7 @@ class App:
             return tk.Label(parent,text=text,bg=kw.pop('bg',bg),fg=kw.pop('fg',fg),font=kw.pop('font',(self.korean_font,11)),**kw)
         header=tk.Frame(outer,bg=bg); header.pack(fill='x')
         label(header,'Call of Duty 4 DMZ Tracker',fg=green,font=(self.display_font,12,'bold')).pack(side='left')
-        label(header,'1.0.1   //   CLASSIC OPS',fg=muted,font=(self.display_font,10)).pack(side='right')
+        label(header,'1.0.2   //   CLASSIC OPS',fg=muted,font=(self.display_font,10)).pack(side='right')
         tk.Frame(outer,bg=green,height=3).pack(fill='x',pady=(10,14))
         hero=tk.Canvas(outer,height=156,bg=bg,highlightthickness=0)
         hero.pack(fill='x',pady=(0,10))
@@ -240,6 +240,7 @@ class App:
             metric=label(card,initial,bg=panel,fg=color,font=(self.numeric_font,26,'bold')); metric.pack(anchor='w',padx=12,pady=(0,14)); setattr(self,attr,metric)
         label(outer,'04  /  작전 기록',fg=green,font=(self.korean_font,13,'bold')).pack(anchor='w',pady=(0,6))
         manage=ttk.Frame(outer); manage.pack(fill='x',pady=(0,8))
+        ttk.Button(manage,text='금고 암호',command=self.vault.show).pack(side='right')
         ttk.Button(manage,text='업데이트 확인',command=self.check_update).pack(side='right',padx=8)
         ttk.Button(manage,text='선택 기록 수정',command=self.edit_record).pack(side='left')
         ttk.Button(manage,text='선택 기록 삭제',command=self.delete_record).pack(side='left',padx=8)
@@ -283,6 +284,25 @@ class App:
             self.draw_hud()
         self.root.after(150,self.animate_hud)
 
+    def ensure_capture(self):
+        if self.capture_stop is not None and not self.capture_stop.is_set(): return
+        token=self.capture_stop=threading.Event()
+        def publish(item):
+            if token.is_set(): return
+            targets=[]
+            if self.monitoring: targets.append(self.match_frames)
+            if self.vault.stop is not None and not self.vault.stop.is_set(): targets.append(self.vault.frames)
+            for q in targets:
+                try: q.get_nowait()
+                except queue.Empty: pass
+                try: q.put_nowait(item)
+                except queue.Full: pass
+        threading.Thread(target=capture_loop,args=(token,publish),daemon=True).start()
+
+    def release_capture(self):
+        if not self.monitoring and (self.vault.stop is None or self.vault.stop.is_set()):
+            if self.capture_stop: self.capture_stop.set()
+
     def start_match(self):
         if self.monitoring:
             messagebox.showinfo('안내', '이미 한 판을 기록 중입니다. 결과 화면이 뜨면 자동 저장됩니다.')
@@ -294,22 +314,23 @@ class App:
         self.stop_btn.config(state='normal')
         self.root.iconify()
         self.cancel = threading.Event()
-        threading.Thread(target=self.watch_screen, args=(self.cancel,self.started_at), daemon=True).start()
+        self.match_frames = queue.Queue(maxsize=1)
+        self.ensure_capture()
+        threading.Thread(target=self.watch_screen, args=(self.cancel,self.started_at,self.match_frames), daemon=True).start()
 
     def stop_match(self):
         if not self.monitoring:
             return
         self.cancel.set()
         self.monitoring = False
+        self.release_capture()
         self.started_at = None
         self.start_btn.config(state='normal')
         self.stop_btn.config(state='disabled')
         self.status.set('기록을 중지했습니다. 이번 판은 저장되지 않았습니다.')
 
-    def watch_screen(self, stop, started):
+    def watch_screen(self, stop, started, frames):
         if stop.wait(.5): return
-        frames=queue.Queue(maxsize=1)
-        threading.Thread(target=capture_loop,args=(stop,frames),daemon=True).start()
         debug=APP_DIR/'debug'; debug.mkdir(exist_ok=True)
         next_check=0
         last_debug=0
@@ -345,6 +366,7 @@ class App:
     def commit_match(self, token, record):
         if self.cancel is not token or not self.monitoring: return
         self.monitoring=False
+        self.release_capture()
         self.records.append(record)
         save_records(self.records)
         self.finish_match(record)
@@ -419,7 +441,9 @@ class App:
             self.apply_records([])
 
     def check_update(self, manual=True):
-        if self.update_busy or self.monitoring: return
+        if self.update_busy or self.monitoring or (self.vault.stop and not self.vault.stop.is_set()):
+            if manual: messagebox.showinfo('업데이트','기록 또는 금고 감지를 중지한 뒤 확인하세요.')
+            return
         self.update_busy=True
         def work():
             try:
@@ -436,7 +460,7 @@ class App:
             if not result:
                 if manual: messagebox.showinfo('업데이트','최신 버전입니다.')
                 return
-            if self.monitoring: return
+            if self.monitoring or (self.vault.stop and not self.vault.stop.is_set()): return
             if not messagebox.askyesno('업데이트',f'{result[0]} 업데이트를 다운로드하고 설치할까요?'): return
             self.update_busy=True
             def fetch():
@@ -450,7 +474,7 @@ class App:
                 messagebox.showerror('업데이트',error)
             def install(path):
                 self.update_busy=False
-                if self.monitoring:
+                if self.monitoring or (self.vault.stop and not self.vault.stop.is_set()):
                     messagebox.showinfo('업데이트','기록 종료 후 다시 업데이트하세요.')
                     return
                 try:

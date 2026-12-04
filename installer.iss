@@ -1,13 +1,13 @@
 [Setup]
 AppId=DMZAutoTracker.ClassicOps
 AppName=Call of Duty 4 DMZ Tracker
-AppVersion=1.0.1
+AppVersion=1.0.2
 DefaultDirName={localappdata}\Programs\DMZ Tracker
 DefaultGroupName=Call of Duty 4 DMZ Tracker
 PrivilegesRequired=lowest
 DisableDirPage=no
 OutputDir=release
-OutputBaseFilename=DMZ_Tracker_Setup_V23
+OutputBaseFilename=DMZ_Tracker_Setup_1.0.2
 SetupIconFile=dmz.ico
 UninstallDisplayIcon={app}\DMZ_Tracker.exe
 Compression=lzma2
